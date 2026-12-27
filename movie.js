@@ -412,6 +412,7 @@ class MoviePlayer {
     const shown = Math.min(MOVIE_W, window.innerWidth || MOVIE_W);
     this.setScale(Math.max(1, Math.min(2, (window.devicePixelRatio || 1) * shown / MOVIE_W)));
     this.slow = 0;
+    this.frameGap = 1000 / 60;
     this.total = movie.shots.reduce((sum, shot) => sum + shot.duration, 0);
 
     this.onProgress = null;
@@ -476,14 +477,23 @@ class MoviePlayer {
     if (!this.playing) return;
 
     const now = performance.now();
+
+    /* מסך מהיר מבקש 120 ציורים בשנייה, וכרטיס המסך צובר חוב עד שהתמונה קופאת.
+       60 מספיקים לעין, ובמכשיר איטי יורדים ל-30 */
+    if (now - this.lastFrame < this.frameGap - 3) {
+      this.raf = requestAnimationFrame(() => this.loop());
+      return;
+    }
+
     const delta = Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     this.time += delta;
 
-    /* מכשיר איטי: אם רוב הפריימים מתעכבים, מוותרים על חדות כדי שהתנועה תישאר חלקה */
-    this.slow = Math.max(0, this.slow + (delta > 0.045 ? 1 : -1));
-    if (this.slow > 25 && this.scale > 1) {
-      this.setScale(1);
+    /* כמה פריימים איטיים קרוב זה לזה: קודם פחות פריימים, ואם זה לא עזר, פחות חדות */
+    this.slow = Math.max(0, this.slow + (delta > this.frameGap / 1000 + 0.03 ? 1 : -0.1));
+    if (this.slow > 5) {
+      if (this.frameGap < 30) this.frameGap = 1000 / 30;
+      else if (this.scale > 1) this.setScale(1);
       this.slow = 0;
     }
 
@@ -498,9 +508,47 @@ class MoviePlayer {
 
     this.renderAt(this.time);
     this.speakDueCues();
+    this.prepareNext();
 
     if (this.onProgress) this.onProgress(this.time, this.total);
     this.raf = requestAnimationFrame(() => this.loop());
+  }
+
+  /* ציור מחוץ למסך, כדי שהרקעים, החפצים וכרטיס המסך יהיו מוכנים לפני שרואים אותם */
+  rehearse(shot, local) {
+    if (!this.backstage) this.backstage = document.createElement("canvas");
+    const c = this.backstage;
+    if (c.width !== this.canvas.width) { c.width = this.canvas.width; c.height = this.canvas.height; }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    shot.draw(ctx, local, MOVIE_W, MOVIE_H);
+  }
+
+  prepareNext() {
+    const {shot, local, index} = this.shotAt(this.time);
+    const next = this.movie.shots[index + 1];
+    if (!next || this.prepared === next || shot.duration - local > 2) return;
+    this.prepared = next;
+    this.rehearse(next, 0.1);
+  }
+
+  /* חזרה על כל הסרטון כשפותחים אותו: ציור אחד בכל פעם, ועוצרים ברגע שמתחילים לנגן */
+  warmUp() {
+    const jobs = [];
+    let from = 0;
+    this.movie.shots.forEach(shot => {
+      const start = from;
+      from += shot.duration;
+      this.movie.cues.forEach(cue => {
+        if (cue.t >= start && cue.t < from) jobs.push([shot, cue.t - start + 0.3]);
+      });
+    });
+    const step = () => {
+      if (this.playing || !jobs.length || !this.canvas.offsetParent) return;
+      this.rehearse(...jobs.shift());
+      setTimeout(step, 40);
+    };
+    setTimeout(step, 250);
   }
 
   speakDueCues() {
@@ -510,6 +558,7 @@ class MoviePlayer {
 
       const spoke = typeof narrate === "function" ? narrate(cue.text, cue.who, cue.id) : false;
       if (spoke || this.time > cue.t + 3) this.spokenCues.add(i);
+      if (typeof preloadLine === "function") this.movie.cues.slice(i + 1, i + 3).forEach(next => preloadLine(next.id));
     }
   }
 

@@ -648,6 +648,22 @@ function speakWithBrowser(text, who) {
 
 /* ---------- נרטור לסרטוני האנימציה ---------- */
 
+/* המשפטים הבאים יורדים מראש, כדי שהקול לא יאחר אחרי התמונה */
+const readyLines = new Map();
+
+function preloadLine(id) {
+  if (!id || !speech.lines || !speech.lines.has(id)) return null;
+  if (!readyLines.has(id)) {
+    const name = (speech.lineFiles && speech.lineFiles[id]) || `${id}.mp3`;
+    const audio = new Audio();
+    audio.preload = "auto";
+    audio.src = `voice/${name}`;
+    readyLines.set(id, audio);
+    if (readyLines.size > 6) readyLines.delete(readyLines.keys().next().value);
+  }
+  return readyLines.get(id);
+}
+
 /* משמיע שורה בסרטון.
    סדר עדיפויות: הקלטה אמיתית מ-voice/<id>.mp3, ואם אין - קול הדפדפן. */
 function narrate(text, who, id) {
@@ -656,8 +672,8 @@ function narrate(text, who, id) {
   /* הקלטה אמיתית, אם הופקה מראש */
   if (id && speech.lines && speech.lines.has(id)) {
     cancelSpeech();
-    const name = (speech.lineFiles && speech.lineFiles[id]) || `${id}.mp3`;
-    const audio = new Audio(`voice/${name}`);
+    const audio = preloadLine(id);
+    readyLines.delete(id);
     speech.audio = audio;
     audio.play().catch(() => {});
     return true;
@@ -720,6 +736,8 @@ function setupMovie(movie) {
   }
 
   moviePlayer.stop();
+  movie.cues.slice(0, 2).forEach(cue => preloadLine(cue.id));
+  moviePlayer.warmUp();
   document.getElementById("movieToggle").textContent = "▶ הפעלה";
 }
 

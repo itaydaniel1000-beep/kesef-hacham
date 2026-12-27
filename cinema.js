@@ -367,6 +367,53 @@ const Cine = (function () {
     if (o.sweat) { const k = (t * .8) % 1; alpha(1 - k * .8, () => fill("#8fd8ff", () => { const y = -18 + k * 22; g.moveTo(40, y - 9); g.quadraticCurveTo(48, y + 5, 40, y + 7); g.quadraticCurveTo(32, y + 5, 40, y - 9); })); }
   }
 
+  /* ---------- מדבקות ---------- */
+  /* חפץ שלא משתנה נצבע פעם אחת לתמונה קטנה, ומאז רק מדביקים אותה.
+     צנצנת מלאה היא עשרות מטבעות, וציור של כולם מחדש בכל פריים תקע את הסרטון לכמה שניות.
+     הגודל נשמר במדרגות של פי 1.25, תמיד מעוגל למעלה, כדי שיישאר חד */
+  const stickers = new Map(), bounds = new Map(), PROBE = 640;
+  let probe = null;
+  function paintOn(c, k, ox, oy, fn) {
+    const old = g; g = c.getContext("2d"); g.setTransform(k, 0, 0, k, ox, oy);
+    try { fn(); } finally { g = old; }
+  }
+  function measure(fn) {
+    if (!probe) { probe = document.createElement("canvas"); probe.width = probe.height = PROBE; probe.getContext("2d", {willReadFrequently: true}); }
+    const q = probe.getContext("2d"), m = PROBE / 2; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, PROBE, PROBE);
+    paintOn(probe, 1, m, m, fn);
+    const d = new Uint32Array(q.getImageData(0, 0, PROBE, PROBE).data.buffer);
+    let x0 = PROBE, y0 = PROBE, x1 = -1, y1 = -1;
+    for (let i = 0; i < d.length; i++) if (d[i]) { const x = i % PROBE, y = (i / PROBE) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0 || x0 < 1 || y0 < 1 || x1 > PROBE - 2 || y1 > PROBE - 2) return null;
+    return [x0 - m - 2, y0 - m - 2, x1 - x0 + 5, y1 - y0 + 5];
+  }
+  function sticker(id, fn, area) {
+    let b = area || bounds.get(id);
+    if (b === undefined) { b = measure(fn); bounds.set(id, b); }
+    if (!b) return fn();
+    const m = g.getTransform(), step = Math.ceil(Math.log(Math.max(.05, Math.hypot(m.a, m.b))) / Math.log(1.25) - .001), k = Math.pow(1.25, step), key = id + "@" + step;
+    let c = stickers.get(key);
+    if (!c) {
+      c = document.createElement("canvas"); c.width = Math.ceil(b[2] * k); c.height = Math.ceil(b[3] * k);
+      paintOn(c, k, -b[0] * k, -b[1] * k, fn);
+      if (stickers.size > 240) stickers.delete(stickers.keys().next().value);
+      stickers.set(key, c);
+    }
+    g.drawImage(c, b[0], b[1], c.width / k, c.height / k);
+  }
+  ["bill", "percent", "yes", "no", "ask", "bang", "apple", "cheese", "shell", "gem", "sneaker", "boot", "card", "shield", "umbrella", "pack", "bottle", "bear", "candy", "pad", "gift", "shirt", "water", "house", "bulb", "bank", "anvil", "hammer", "tree", "hut", "cloud", "note", "mask"].forEach(name => {
+    const draw = P[name];
+    P[name] = (...o) => o.some(v => v !== null && (typeof v === "object" || typeof v === "function")) ? draw(...o) : sticker(name + "|" + o.join("|"), () => draw(...o));
+  });
+  const coin = P.coin;
+  P.coin = (r = 24, turn = 1) => {
+    const q = Math.max(1, Math.round(Math.abs(turn) * 12)) / 12;
+    /* כל המטבעות הם אותה מדבקה בהגדלה אחרת, גם כשהגודל משתנה תוך כדי תנועה */
+    if (r > 0) at(0, 0, () => sticker("coin|" + q, () => coin(24, q), [-29, -29, 58, 58]), r / 24);
+  };
+  const stack = P.stack;
+  P.stack = (n, w = 40, step = 13) => { n = Math.ceil(n); if (n > 0) sticker("stack|" + n + "|" + w + "|" + step, () => stack(n, w, step), [-w * 1.35, -n * step - w * .3 - 2, w * 2.7, n * step + w * .3 + 16]); else stack(n, w, step); };
+
   /* ---------- מקומות ---------- */
   /* הרקע הקבוע נצבע פעם אחת לתמונה ונשמר, כי ציור שלו בכל פריים כבד לטלפונים */
   const PAD = 48, cache = new Map();
@@ -377,7 +424,7 @@ const Cine = (function () {
       c = document.createElement("canvas"); c.width = Math.ceil((W + PAD * 2) * k); c.height = Math.ceil((H + PAD * 2) * k);
       const old = g; g = c.getContext("2d"); g.setTransform(k, 0, 0, k, PAD * k, PAD * k);
       try { fn(); } finally { g = old; }
-      if (cache.size > 3) cache.delete(cache.keys().next().value);
+      if (cache.size > 6) cache.delete(cache.keys().next().value);
       cache.set(id, c);
     }
     g.drawImage(c, -PAD, -PAD, W + PAD * 2, H + PAD * 2);
@@ -510,7 +557,7 @@ const Cine = (function () {
     };
     try { scene(t, s); } finally { g.restore(); }
     g.save(); stage.zoom = 1;
-    box(0, 0, W, H, rad(480, 250, 660, [0, "rgba(25,8,45,0)"], [.64, "rgba(25,8,45,0)"], [1, "rgba(25,8,45,.5)"]));
+still("vignette", () => box(A, A, WW, H + PAD * 2, rad(480, 250, 660, [0, "rgba(25,8,45,0)"], [.64, "rgba(25,8,45,0)"], [1, "rgba(25,8,45,.5)"])));
     if (withCaption) caption(t, info.lines);
     g.restore(); g = old;
   }

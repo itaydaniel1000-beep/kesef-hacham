@@ -26,8 +26,10 @@ function drawPiggy(ctx, x, y, s) {
   px(ctx, x - 48 * k, y - 12 * k, 10 * k, 6 * k, "#e0819c");
 }
 
-/* צנצנת עם תווית צבעונית ומילוי משתנה */
-function drawJar(ctx, x, baseY, w, h, fill, color) {
+/* צנצנת עם תווית צבעונית ומילוי משתנה.
+   לא לקרוא לה drawJar: השם הזה תפוס ב-minigames.js, שנטען אחרי הקובץ הזה
+   ודורס אותו, ואז במקום צנצנת נמרח עיגול צהוב על כל המסך. */
+function drawMovieJar(ctx, x, baseY, w, h, fill, color) {
   roundRect(ctx, x - w / 2, baseY - h, w, h, 10, "#dceaf5");
   const fh = Math.round(h * Math.max(0, Math.min(1, fill)));
   if (fh > 4) roundRect(ctx, x - w / 2 + 6, baseY - fh, w - 12, fh - 4, 8, color);
@@ -400,8 +402,8 @@ const needsWantsMovie = buildMovie("needs-wants", [
       drawSky(ctx, "#8fb8d8", "#dceef7");
       inked(ctx, c => {
         drawGround(c, 430, PAL.wood, "#c48f4e");
-        drawJar(c, 250, 430, 150, 190, Math.min(1, t / 4), PAL.green);
-        drawJar(c, 480, 430, 150, 190, Math.max(0, Math.min(1, (t - 4) / 4)), PAL.purple);
+        drawMovieJar(c, 250, 430, 150, 190, Math.min(1, t / 4), PAL.green);
+        drawMovieJar(c, 480, 430, 150, 190, Math.max(0, Math.min(1, (t - 4) / 4)), PAL.purple);
         drawArrow(c, 340, 300, 400, 300, 8);
         drawPerson(c, 800, 520, {walk: 0, size: 1.4, shirt: PAL.blue, pants: PAL.stoneDark, happy: true, armUp: t > 8});
       });
@@ -528,9 +530,9 @@ const budgetMovie = buildMovie("budget", [
       drawSky(ctx, "#8fb8d8", "#dceef7");
       inked(ctx, c => {
         drawGround(c, 440, PAL.wood, "#c48f4e");
-        drawJar(c, 200, 440, 140, 180, Math.min(1, t / 3), PAL.green);
-        drawJar(c, 480, 440, 140, 180, Math.max(0, Math.min(1, (t - 3) / 3)), PAL.purple);
-        drawJar(c, 760, 440, 140, 180, Math.max(0, Math.min(1, (t - 6) / 3)), PAL.gold);
+        drawMovieJar(c, 200, 440, 140, 180, Math.min(1, t / 3), PAL.green);
+        drawMovieJar(c, 480, 440, 140, 180, Math.max(0, Math.min(1, (t - 3) / 3)), PAL.purple);
+        drawMovieJar(c, 760, 440, 140, 180, Math.max(0, Math.min(1, (t - 6) / 3)), PAL.gold);
       });
       drawRoni(ctx, t);
     }
@@ -567,7 +569,7 @@ const budgetMovie = buildMovie("budget", [
         drawGround(c, 410, PAL.grassDark, PAL.grass);
         drawPerson(c, 480, 520, {walk: 0, size: 1.6, shirt: PAL.blue, pants: PAL.stoneDark, happy: true, armUp: true});
         drawPiggy(c, 200, 330, 1.2);
-        drawJar(c, 800, 470, 120, 150, 0.8, PAL.gold);
+        drawMovieJar(c, 800, 470, 120, 150, 0.8, PAL.gold);
       });
       drawRoni(ctx, t, true);
     }
@@ -605,7 +607,7 @@ const savingHabitMovie = buildMovie("saving-habit", [
       drawSky(ctx, "#7fc48f", "#dcf2e4");
       inked(ctx, c => {
         drawGround(c, 440, PAL.grass, PAL.grassLight);
-        drawJar(c, 300, 440, 190, 230, Math.min(1, t / 4), PAL.green);
+        drawMovieJar(c, 300, 440, 190, 230, Math.min(1, t / 4), PAL.green);
         drawApple(c, 700, 230, 2.8);
         drawHut(c, 780, 440, 1.3);
       });
@@ -623,7 +625,7 @@ const savingHabitMovie = buildMovie("saving-habit", [
       drawSky(ctx, "#c9a0e8", "#eddcf7");
       inked(ctx, c => {
         drawGround(c, 440, PAL.wood, "#c48f4e");
-        drawJar(c, 300, 440, 160, 175, Math.min(1, t / 4), PAL.purple);
+        drawMovieJar(c, 300, 440, 160, 175, Math.min(1, t / 4), PAL.purple);
         drawBike(c, 700, 300, 1.5);
       });
       drawRoni(ctx, t);
@@ -640,7 +642,7 @@ const savingHabitMovie = buildMovie("saving-habit", [
       drawSky(ctx, "#e8c46a", "#f7e8c0");
       inked(ctx, c => {
         drawGround(c, 440, PAL.wood, "#c48f4e");
-        drawJar(c, 300, 440, 130, 130, Math.min(1, t / 4), PAL.gold);
+        drawMovieJar(c, 300, 440, 130, 130, Math.min(1, t / 4), PAL.gold);
         drawPiggy(c, 700, 340, 1.6);
         if (t > 6) drawArrow(c, 400, 350, 590, 340, 9, PAL.gold);
       });
@@ -677,9 +679,9 @@ const savingHabitMovie = buildMovie("saving-habit", [
       drawSun(ctx, 480, 340, 90);
       inked(ctx, c => {
         drawGround(c, 430, PAL.grassDark, PAL.grass);
-        drawJar(c, 190, 430, 180, 220, 1, PAL.green);
-        drawJar(c, 470, 430, 150, 165, 1, PAL.purple);
-        drawJar(c, 740, 430, 120, 120, 1, PAL.gold);
+        drawMovieJar(c, 190, 430, 180, 220, 1, PAL.green);
+        drawMovieJar(c, 470, 430, 150, 165, 1, PAL.purple);
+        drawMovieJar(c, 740, 430, 120, 120, 1, PAL.gold);
         drawPerson(c, 890, 520, {walk: 0, size: 1.2, shirt: PAL.blue, pants: PAL.stoneDark, happy: true});
       });
       drawRoni(ctx, t, true);

@@ -195,12 +195,33 @@
     /[\w.+-]+@[\w-]+\.[\w.]{2,}/
   ];
 
+  /* מילה גסה נתפסת רק כמילה שלמה (עם תחיליות וסיומות רגילות). חיפוש בתוך
+     הטקסט המחובר חסם גם "אחראי" (חרא), "תזונה" (זונה) ו"ביזיון" (זיון).
+     מחברים אותיות רק כשמישהו כתב אותן מופרדות: "ח ר א". */
+  const noFinals = w => w.replace(/[ךםןףץ]/g, ch => "כמנפצ"["ךםןףץ".indexOf(ch)]);
+  const RUDE_RE = RUDE.map(w => /[a-z]/.test(w)
+    ? new RegExp("^(mother|bull)?" + w + "(s|es|er|ers|ed|ing|y|a|as)?$")
+    : new RegExp("^[והשלבכמ]{0,2}" + noFinals(w) + (w === "תמות" ? "" : "(ה|ת|ית|ימ|ות|יות|ק|כ|י|א)?") + "$"));
+  function isRude(text) {
+    const words = text.toLowerCase().replace(/["'\u05f3\u05f4]/g, "").split(/[^a-z\u05d0-\u05ea]+/).filter(Boolean);
+    const tries = words.slice();
+    for (let i = 0; i + 1 < words.length; i++) {
+      if (words[i] === "כוס" && words[i + 1].indexOf("אמ") === 0) return true;
+    }
+    let run = "";
+    words.concat("..").forEach(w => {
+      if (w.length === 1) { run += w; return; }
+      if (run.length > 2) tries.push(run);
+      run = "";
+    });
+    return tries.some(w => RUDE_RE.some(re => re.test(noFinals(w))));
+  }
+
   function localCheck(text) {
     const t = String(text || "");
     const letters = t.replace(/[^A-Za-z\u05d0-\u05ea]/g, "");
     if (PRIVATE.some(re => re.test(t))) return "private";
-    const flat = t.toLowerCase().replace(/[\s"'\u05f3\u05f4.,!?\u05be-]/g, "");
-    if (RUDE.some(w => flat.indexOf(w) >= 0)) return "inappropriate";
+    if (isRude(t)) return "inappropriate";
     if (letters.length < 3) return "spam";
     if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|co\.il|io|ru|xyz)\b)/i.test(t)) return "spam";
     if (/(.)\1{5,}/u.test(t)) return "spam";

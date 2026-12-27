@@ -49,7 +49,7 @@
   ["drawPiggy", "drawCard", "drawBill", "drawPhone", "drawTag", "drawQuestionMark", "drawSign",
    "drawPercent", "drawShield", "drawThought", "drawApple", "drawBrokenPhone", "drawYes"]
     .forEach(n => floaty(n, 6));
-  ["drawCart", "drawBike", "drawBasket", "drawEggBasket", "drawJar", "drawCoinStack",
+  ["drawCart", "drawBike", "drawBasket", "drawEggBasket", "drawMovieJar", "drawCoinStack",
    "drawShoe", "drawShell", "drawCheese", "drawFish"].forEach(n => grounded(n));
 
   /* מטבע: מסתובב וצף */

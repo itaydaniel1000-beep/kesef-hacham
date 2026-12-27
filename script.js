@@ -268,7 +268,7 @@ function renderVideos() {
       <button class="video-card" data-category="${video.category}" data-id="${video.id}">
         <div class="video-thumb">
           <canvas class="thumb-art" width="384" height="158" data-thumb="${video.id}"></canvas>
-          <span class="video-duration">${video.duration}</span>
+          <span class="video-duration">${movieLength(video)}</span>
         </div>
         <div class="video-body">
           <div class="video-tags">
@@ -295,7 +295,6 @@ function paintThumbnails() {
   stage.width = 960;
   stage.height = 540;
   const scene = stage.getContext("2d");
-  scene.imageSmoothingEnabled = false;
 
   document.querySelectorAll("canvas[data-thumb]").forEach(thumb => {
     const movie = movieFor(thumb.dataset.thumb);
@@ -313,9 +312,10 @@ function paintThumbnails() {
     scene.fillRect(0, 0, 960, 540);
 
     try {
-      shot.draw(scene, shot.duration * 0.55, 960, 540);
+      /* art הוא אותו ציור בלי הכתובית, שלא תיחתך בכרטיס קטן */
+      (shot.art || shot.draw)(scene, shot.duration * 0.55, 960, 540);
     } catch (error) {
-      shot.draw(scene, 0.5, 960, 540);
+      (shot.art || shot.draw)(scene, 0.5, 960, 540);
     }
 
     ctx.imageSmoothingEnabled = true;
@@ -792,6 +792,13 @@ function openVideo(id) {
 }
 
 /* מאתר סרטון אנימציה מלא עבור שיעור, אם קיים כזה */
+/* האורך שעל הכרטיס נמדד מהסרטון עצמו, כדי שלא יתיישן כשמקליטים מחדש */
+function movieLength(video) {
+  const movie = movieFor(video.id);
+  if (!movie) return video.duration;
+  return formatTime(movie.shots.reduce((sum, shot) => sum + shot.duration, 0));
+}
+
 function movieFor(videoId) {
   if (typeof moneyMovie !== "undefined" && moneyMovie.id === videoId) return moneyMovie;
   if (typeof extraMovies !== "undefined") {
